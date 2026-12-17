@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+
+# Dataset and trained model are large / regenerable
+data/*.csv
+models/*.pkl
