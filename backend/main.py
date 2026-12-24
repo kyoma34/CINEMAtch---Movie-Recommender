@@ -51,9 +51,10 @@ def names(text):
     
 movies_details = pd.read_csv(ROOT/"data"/"tmdb_5000_movies.csv")
 details = {}
-title_to_index = {}
+popularity = {}
 for i,row in movies_details.iterrows():
     row["genres"] = names(row["genres"])
+    popularity[int(row["id"])] = float(row["popularity"])
     details[int(row["id"])] ={
             "movie_id" : int(row["id"]),
             "title" : row["title"],
@@ -62,9 +63,14 @@ for i,row in movies_details.iterrows():
             "overview" : row["overview"] if not pd.isna(row["overview"]) else "",
             "rating" : float(row["vote_average"]) if not pd.isna(row["vote_average"]) else None
         }
+id_to_index = {}
+for i,movie_id in enumerate(movies["movie_id"]):
+    id_to_index[int(movie_id)] = i
 
-for i,title in enumerate(movies["title"]):
-    title_to_index[title.lower()] = i
+title_to_index = {}
+for j,title in enumerate(movies["title"]):
+    title= title.lower()
+    title_to_index[title] = j
 
 
 
@@ -85,13 +91,16 @@ def search(q : str="", limit : int=8):
             item ={
                 "movie_id" : int(movie_id),
                 "title" : title,
-                "year" : details[int(movie_id)]["year"] 
+                "year" : details[int(movie_id)]["year"] ,
+                "poster_url" : cached_thumb(int(movie_id))
             }
             if title.lower().startswith(q):
                 starts.append(item)
             elif q in title.lower():
                 contains.append(item)
-    starts.sort(key=lambda m: m["title"])
+    starts.sort(key=lambda m: popularity[m["movie_id"]],reverse=True)
+    contains.sort(key=lambda m: popularity[m["movie_id"]],reverse=True)
+    
     
     return (starts + contains)[:limit]
 
@@ -113,13 +122,21 @@ def movie_object(movie_id):
 @app.get("/api/recommend")
 
 
-def recommend(title :str, n:int = Query(5, ge=1, le=10)):
-    title_original = title
-    title = title.strip().lower()
-    if title not in title_to_index:
-        raise HTTPException(status_code=404, detail=f'We couldn\'t find "{title_original}".')
-    index = title_to_index[title]
-    movie_id = int(movies.iloc[index]["movie_id"])
+def recommend(title :str | None = None, movie_id : int | None = None, n:int = Query(5, ge=1, le=10)):
+    if movie_id is not None:
+        if movie_id not in id_to_index:
+            raise HTTPException(status_code=404, detail=f'We couldn\'t find a Movie with the id : "{movie_id}".')
+        index = id_to_index[movie_id]
+    elif title:
+        original_title = title
+        title = title.strip().lower()
+        if title not in title_to_index:
+            raise HTTPException(status_code=404, detail=f'We couldn\'t find "{original_title}".')
+        index = title_to_index[title]
+        movie_id = int(movies.iloc[index]["movie_id"])
+    else:
+        raise HTTPException(status_code=422, detail=f'Please Enter a Movie Title!')
+
     movie = movie_object(movie_id)  
     result = []
     for i in top_matches[index][:n]:
@@ -136,7 +153,8 @@ def get_poster(movie_id):
         if TMDB_API_KEY is None :
             return None
         if movie_id in poster_cache:
-            poster_url = poster_cache[movie_id]
+            poster_path = poster_cache[movie_id]
+            poster_url = f"https://image.tmdb.org/t/p/w342{poster_path}"
         else:
             response = httpx.get(
                 f"https://api.themoviedb.org/3/movie/{movie_id}",
@@ -148,11 +166,19 @@ def get_poster(movie_id):
             poster_path = data.get("poster_path")
             if not poster_path :
                 return None
-            poster_url = f"https://image.tmdb.org/t/p/w500{poster_path}"
-            poster_cache[movie_id] = poster_url
+            poster_url = f"https://image.tmdb.org/t/p/w342{poster_path}"
+            poster_cache[movie_id] = poster_path
         return poster_url
     except httpx.HTTPError:
         return None
+
+def cached_thumb(movie_id):
+    poster_path = poster_cache.get(movie_id)
+    if poster_path:
+        return f"https://image.tmdb.org/t/p/w92{poster_path}"
+    else:
+        return None
+
 
 
 @app.get("/api/random")

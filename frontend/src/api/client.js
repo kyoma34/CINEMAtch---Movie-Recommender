@@ -49,10 +49,14 @@ export async function searchMovies(query, { signal } = {}) {
   return request(`/api/search?${params}`, { signal })
 }
 
-/** Five similar movies → { movie, results: [movie + score] } */
-export async function getRecommendations(title) {
-  if (USE_MOCK) return (await mock()).getRecommendations(title)
+/**
+ * Five similar movies → { movie, results: [movie + score] }
+ * Pass movieId when we know it (picked from a list): titles aren't unique (two "Batman" movies).
+ */
+export async function getRecommendations(title, movieId) {
+  if (USE_MOCK) return (await mock()).getRecommendations(title, movieId)
   const params = new URLSearchParams({ title, n: '5' })
+  if (movieId != null) params.set('movie_id', String(movieId))
   return request(`/api/recommend?${params}`)
 }
 

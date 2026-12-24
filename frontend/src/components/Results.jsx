@@ -66,7 +66,7 @@ export const Results = forwardRef(function Results(
                 <div className="notice__suggestions">
                   <span>Did you mean:</span>
                   {suggestions.map((m) => (
-                    <button key={m.movie_id} type="button" className="chip" onClick={() => onSearch(m.title)}>
+                    <button key={m.movie_id} type="button" className="chip" onClick={() => onSearch(m.title, m.movie_id)}>
                       {m.title}
                     </button>
                   ))}

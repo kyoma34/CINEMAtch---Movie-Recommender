@@ -63,7 +63,7 @@ export function MovieDetails({ movie, onClose, onFindSimilar }) {
             <p className="details__overview">{movie.overview || 'No summary available.'}</p>
 
             <div className="details__actions">
-              <button type="button" className="button button--accent" onClick={() => onFindSimilar(movie.title)}>
+              <button type="button" className="button button--accent" onClick={() => onFindSimilar(movie.title, movie.movie_id)}>
                 <MagnifyingGlass weight="bold" aria-hidden="true" />
                 Find movies like this
               </button>

@@ -396,10 +396,13 @@ a {
   gap: 12px;
 }
 
+/* No overflow: hidden here: it would cut off the search suggestions at the hero's bottom edge.
+   The image and veil are pinned inside (inset: 0), so they can't spill out anyway.
+   z-index lifts the whole hero (and its open suggestion list) above the results below it. */
 .hero {
   position: relative;
+  z-index: 2;
   isolation: isolate;
-  overflow: hidden;
   border-bottom: 1px solid var(--border);
 }
 
@@ -549,11 +552,10 @@ a {
 
 .search__option {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
   min-height: 44px;
-  padding: 11px 14px;
+  padding: 8px 14px 8px 8px;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
@@ -562,11 +564,30 @@ a {
   background: var(--accent-soft);
 }
 
+.search__thumb {
+  flex: none;
+  width: 32px;
+  height: 48px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.search__thumb--empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
 .search__option-title {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
 }
 
 .search__option-year {
+  flex: none;
   color: var(--text-muted);
   font-size: 14px;
   font-variant-numeric: tabular-nums;

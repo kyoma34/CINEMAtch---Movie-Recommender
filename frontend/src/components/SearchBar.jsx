@@ -1,7 +1,32 @@
-import { ArrowRight, MagnifyingGlass } from '@phosphor-icons/react'
+import { ArrowRight, FilmStrip, MagnifyingGlass } from '@phosphor-icons/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { searchMovies } from '../api/client.js'
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js'
+
+/** Small poster next to a suggestion; a film icon when there's none (or it fails to load). */
+function Thumb({ url }) {
+  const [failed, setFailed] = useState(false)
+  // Decorative: the title is read right next to it, so screen readers skip it (alt="").
+  if (!url || failed) {
+    return (
+      <span className="search__thumb search__thumb--empty" aria-hidden="true">
+        <FilmStrip weight="duotone" />
+      </span>
+    )
+  }
+  return (
+    <img
+      className="search__thumb"
+      src={url}
+      alt=""
+      width="32"
+      height="48"
+      loading="lazy"
+      decoding="async"
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 /**
  * Search box with autocomplete, following the WAI-ARIA "combobox" pattern:
@@ -34,7 +59,8 @@ export function SearchBar({ value, onValueChange, onSearch, loading }) {
 
   const showList = open && !tooShort && suggestions.length > 0
 
-  function submit(title) {
+  // movieId is known only when a suggestion was picked; typed text sends the title alone.
+  function submit(title, movieId) {
     const t = title.trim()
     if (!t) {
       inputRef.current?.focus()
@@ -42,7 +68,7 @@ export function SearchBar({ value, onValueChange, onSearch, loading }) {
     }
     setOpen(false)
     onValueChange(t)
-    onSearch(t)
+    onSearch(t, movieId)
   }
 
   function onKeyDown(e) {
@@ -65,7 +91,8 @@ export function SearchBar({ value, onValueChange, onSearch, loading }) {
       role="search"
       onSubmit={(e) => {
         e.preventDefault()
-        submit(showList && active >= 0 ? suggestions[active].title : value)
+        if (showList && active >= 0) submit(suggestions[active].title, suggestions[active].movie_id)
+        else submit(value)
       }}
     >
       <label htmlFor={`${id}-input`} className="visually-hidden">
@@ -115,9 +142,10 @@ export function SearchBar({ value, onValueChange, onSearch, loading }) {
             role="option"
             aria-selected={i === active}
             className="search__option"
-            onClick={() => submit(m.title)}
+            onClick={() => submit(m.title, m.movie_id)}
             onMouseEnter={() => setActive(i)}
           >
+            <Thumb url={m.poster_url} />
             <span className="search__option-title">{m.title}</span>
             {m.year && <span className="search__option-year">{m.year}</span>}
           </li>

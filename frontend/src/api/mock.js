@@ -38,9 +38,10 @@ export async function searchMovies(query) {
   return [...starts, ...contains].slice(0, 8).map(({ movie_id, title, year }) => ({ movie_id, title, year }))
 }
 
-export async function getRecommendations(title) {
+export async function getRecommendations(title, movieId) {
   await wait(450)
-  const movie = seeds.find((m) => normalize(m.title) === normalize(title))
+  const movie =
+    seeds.find((m) => m.movie_id === movieId) ?? seeds.find((m) => normalize(m.title) === normalize(title))
   if (!movie) {
     throw new ApiError(404, `We couldn't find "${title}". (Mock mode only knows ${seeds.length} movies.)`)
   }

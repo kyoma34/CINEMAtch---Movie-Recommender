@@ -42,22 +42,32 @@ Used by every endpoint that returns full movie information.
 ## `GET /api/search?q=<text>&limit=8`
 
 Title suggestions for the autocomplete. Case-insensitive. Put titles that **start with**
-the text first, then titles that **contain** it.
+the text first, then titles that **contain** it. Inside each group, sort by TMDB
+`popularity` (most popular first), so "bat" shows Batman before Bathing Beauty.
 
 **200** →
 ```json
 [
-  { "movie_id": 27205, "title": "Inception", "year": 2010 },
-  { "movie_id": 1124, "title": "The Prestige", "year": 2006 }
+  { "movie_id": 27205, "title": "Inception", "year": 2010,
+    "poster_url": "https://image.tmdb.org/t/p/w92/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg" },
+  { "movie_id": 1124, "title": "The Prestige", "year": 2006, "poster_url": null }
 ]
 ```
+`poster_url` (optional, string or `null`): a **small** thumbnail (`w92`, about 3 KB). The frontend
+shows a film icon when it's missing or `null`. Only fill it from a local cache or file: never
+call TMDB here, because this endpoint runs on every keystroke.
 Return `[]` (not an error) when nothing matches or `q` is shorter than 2 characters.
 
 ---
 
-## `GET /api/recommend?title=<title>&n=5`
+## `GET /api/recommend?title=<title>&movie_id=<id>&n=5`
 
-The main endpoint. Finds the movie (case-insensitive exact title) and returns `n` similar movies.
+The main endpoint. Finds the movie and returns `n` similar movies.
+
+- `movie_id` (optional): when given, find the movie **by id** and ignore `title`. The frontend
+  sends it whenever the user picked a movie from a list, because some titles exist twice
+  (`Batman` 1966 and 1989, `The Host`, `Out of the Blue`). Unknown id → **404**.
+- `title`: used when there is no `movie_id` (the user typed it). Case-insensitive exact title.
 
 **200** →
 ```json
